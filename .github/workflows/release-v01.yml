@@ -1,0 +1,19 @@
+name: Bandz v0.1 release checks
+on:
+  push:
+    branches:
+      - release/bandz-po3-v0.1-20261129
+  pull_request:
+    paths:
+      - 'indicators/Bandz_Po3_v0.1.pine'
+      - 'research/tests/test_release_v01.py'
+      - '.github/workflows/release-v01.yml'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s research/tests -p 'test_release_v01.py' -v
+      - run: python3 -m unittest discover -s research/tests -p 'test_p2b_alert_transport.py' -v
