@@ -2824,7 +2824,8 @@ poRenderLevels(PoLayout L) =>
         for oi = 0 to poOpens.size() - 1
             PoOpen po = poOpens.get(oi)
             if bar_index - po.bar < 4000
-                poLineI(po.bar, botY, po.bar, topY, poVOpenCol, line.style_solid, 1)
+                line sep = poLineI(po.bar, botY, po.bar, topY, poVOpenCol, line.style_solid, 1)
+                line.set_extend(sep, extend.both)
                 if poVOpenLabel
                     poLabelI(po.bar, topY, poVAuto4H ? str.format_time(po.tradingDay, "EEE dd MMM", "Etc/UTC") : str.format_time(po.time, "HH:mm", poVNyClock ? "America/New_York" : poTz), label.style_label_down, poBadgeCol, poSize(poChartTxt))
 
@@ -3605,7 +3606,7 @@ if v2LogWindow
 // =============================================================================
 // Internal lifecycle collector is retained; diagnostic panel removed from release.
 
-// P2A transport settings: master OFF, preview never sends alerts.
+// Release transport settings: master OFF, live notifications are opt-in.
 const string P2_G = "10 · Po3 alerts (15m / 4H)"
 string p2Mode = input.string("Off", "Alerts mode", options=["Off", "Live"], group=P2_G)
 bool p2On = p2Mode != "Off"
@@ -3952,8 +3953,7 @@ p2Remember(array<string> cache, string key) =>
             cache.shift()
     0
 
-// Preview simulates an alert instance started at the chosen UTC boundary.
-// Neither Live nor Preview seeds notified state before its dispatch begins.
+// Live does not seed notified state from historical dispatches.
 bool p2Dispatch = p2On and p2Supported and barstate.isconfirmed and not na(time_close) and
      p2Mode == "Live" and barstate.isrealtime
 if p2On and not p2Supported and barstate.islastconfirmedhistory
