@@ -15,6 +15,7 @@ function verify(src){
   test(label+" four safe manual asset defaults",["EURUSD","GBPUSD","AUDUSD","NZDUSD"].every((p,i)=>new RegExp("poMS"+(i+1)+' = input.symbol\\("FOREXCOM:'+p+'"').test(b)));
   test(label+" no added security request sites",(a.match(/request\.security\(/g)||[]).length===1&&(b.match(/request\.security\(/g)||[]).length===1);
   test(label+" all four calls runtime-gated",[1,2,3,4].every(i=>b.includes("bool poFeed"+i+" = poCrossAssets and (poUse"+i+" or useComparison"+i+")")&&b.includes("if poFeed"+i+"\n")&&b.includes("poRequestCmp(comparisonTicker"+i+")")));
+  test(label+" inactive ticker IDs fall back without construction",[1,2,3,4].every(i=>b.includes("string comparisonTicker"+i+" = poFeed"+i+" ? poTickerOf(poSym"+i+") : syminfo.tickerid")));
   test(label+" comparison demand expression",b.includes("bool poComparisonNeeded = poCrossAssets and (po3ShowSmt or po3ShowPsp or poPspOnly)"));
   test(label+" effective SSMT bias is gated",b.includes('string poSsmtBias = poSsmtOn ? poSsmtBiasInput : "Off"'));
   test(label+" default alert Off and direction Both",/p2Mode = input.string\("Off"/.test(b)&&/p2Side = input.string\("Both"/.test(b));
