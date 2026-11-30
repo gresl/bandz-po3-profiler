@@ -3606,7 +3606,7 @@ string p1View = input.string("C2 summary", "Audit view", options=["C2 summary", 
 
 // P2A transport settings: master OFF, preview never sends alerts.
 const string P2_G = "P2B · Trading alerts (experimental)"
-string p2Mode = input.string("Off", "Alerts mode", options=["Off", "Preview", "Live"], group=P2_G, tooltip="Off disables P2B collection/dispatch for this instance. Live sends selected events at confirmed realtime closes on the supported 15m/4H Chart-CISD profile. Existing server alerts are independent snapshots.")
+string p2Mode = input.string("Off", "Alerts mode", options=["Off", "Preview", "Live"], group=P2_G, tooltip="Off disables P2B dispatch; the separate P1 audit may still collect. Preview uses the selected UTC window. Live sends selected events at confirmed realtime closes on the supported 15m/4H Chart-CISD profile. Existing server alerts are independent snapshots.")
 bool p2On = p2Mode != "Off"
 // First prototype intentionally limited to the validated standard 15m / 4H chart slot.
 bool p2Supported = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 15 and
@@ -3614,7 +3614,7 @@ bool p2Supported = chart.is_standard and timeframe.isminutes and timeframe.multi
 bool p2Raw = input.bool(false, "Raw CISD confirmations", group=P2_G, tooltip="Reports chart CISD confirmations independent of a C2 link.", active=p2Mode != "Off")
 bool p2Early = input.bool(true, "Early C2 + CISD links", group=P2_G, tooltip="Reports a CISD link while the C2 is still developing; structural confirmation is pending.", active=p2Mode != "Off")
 bool p2C2 = input.bool(false, "Structural C2 confirmed", group=P2_G, tooltip="Reports structural C2 confirmation independently of link qualification.", active=p2Mode != "Off")
-bool p2Qualified = input.bool(false, "Qualified C2 + CISD", group=P2_G, tooltip="Opt-in lifecycle notification; not a trade entry signal.", active=p2Mode != "Off")
+bool p2Qualified = input.bool(false, "Qualified C2 + CISD", group=P2_G, tooltip="Reports a linked CISD after structural C2 confirmation and existing qualification gates, without reclamation. Not a trade entry signal.", active=p2Mode != "Off")
 bool p2QualifiedLive = input.bool(false, "Allow qualified notifications in Live", group=P2_G, tooltip="Experimental live smoke test. Requires Live mode and Qualified C2 + CISD enabled.", active=p2Mode == "Live" and p2Qualified)
 bool p2Reclaim = input.bool(true, "Reclaimed notified link", group=P2_G, tooltip="Reports a close back through the level of a previously notified CISD link.", active=p2Mode != "Off")
 bool p2Reject = input.bool(true, "Rejected notified C2", group=P2_G, tooltip="Reports rejection of a previously notified C2.", active=p2Mode != "Off")
