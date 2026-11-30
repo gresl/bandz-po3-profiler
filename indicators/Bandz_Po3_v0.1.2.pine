@@ -487,10 +487,6 @@ bool   useComparison1 = quickCmp1 and poHas1
 bool   useComparison2 = quickCmp2 and poHas2
 bool   useComparison3 = quickCmp3 and poHas3
 bool   useComparison4 = quickCmp4 and poHas4
-string comparisonTicker1 = poHas1 ? poTickerOf(poSym1) : syminfo.tickerid
-string comparisonTicker2 = poHas2 ? poTickerOf(poSym2) : syminfo.tickerid
-string comparisonTicker3 = poHas3 ? poTickerOf(poSym3) : syminfo.tickerid
-string comparisonTicker4 = poHas4 ? poTickerOf(poSym4) : syminfo.tickerid
 
 // Data is shared by SMT/SSMT and PSP. Preserve explicit PSP-only qualification even if marks are hidden.
 bool poComparisonNeeded = poCrossAssets and (po3ShowSmt or po3ShowPsp or poPspOnly)
@@ -502,6 +498,11 @@ bool poFeed1 = poCrossAssets and (poUse1 or useComparison1)
 bool poFeed2 = poCrossAssets and (poUse2 or useComparison2)
 bool poFeed3 = poCrossAssets and (poUse3 or useComparison3)
 bool poFeed4 = poCrossAssets and (poUse4 or useComparison4)
+// Do not construct external ticker IDs for inactive feeds.
+string comparisonTicker1 = poFeed1 ? poTickerOf(poSym1) : syminfo.tickerid
+string comparisonTicker2 = poFeed2 ? poTickerOf(poSym2) : syminfo.tickerid
+string comparisonTicker3 = poFeed3 ? poTickerOf(poSym3) : syminfo.tickerid
+string comparisonTicker4 = poFeed4 ? poTickerOf(poSym4) : syminfo.tickerid
 
 // ── Aligned chart-timeframe feeds for the four assets ────────────────────────
 int   poF1T = na
