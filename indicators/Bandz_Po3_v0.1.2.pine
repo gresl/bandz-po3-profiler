@@ -124,7 +124,7 @@ string poSeqCisdTf     = input.string("Chart", "Sequence CISD from", options = [
 string poCisdSens      = input.string("Standard", "Sensitivity", options = ["Standard", "Sensitive"], inline = "poCr", tooltip = "Standard: level = open where the opposing stretch began. Sensitive: open of its last candle (triggers sooner).", group = PO_G8)
 int    poCisdMinRun    = input.int(2, "Min run", minval = 1, maxval = 10, inline = "poCr", group = PO_G8)
 bool   poCisdFilterInv = input.bool(true, "Remove once closed back through", inline = "poCi", group = PO_G8)
-int    poCisdMax       = input.int(15, "Max", minval = 1, maxval = 40, inline = "poCi", group = PO_G8, active=po3ShowCisd)
+int    poCisdMax       = input.int(15, "Max", minval = 1, maxval = 40, inline = "poCi", group = PO_G8, tooltip="Legacy CISD history cap; also affects retained detector records, so stays editable when chart lines are hidden.")
 // =========================================================================
 // CLEAN VISUAL TEST INTERFACE
 // The full, independently preserved research source remains in
@@ -312,8 +312,8 @@ string poVOpenHistory = input.string("Last trading day", "15m separator history"
 int poVOpenKeep = input.int(12, "Manual / other chart separators", minval=1, maxval=15, group=PO_G13, tooltip="Retained separator count for Manual mode and other chart timeframes.", active=po3ShowVOpen)
 int poVOpenDays = input.int(5, "4H chart: trading days", options=[4,5], group=PO_G13, tooltip="Rolling four or five actual daily session opens, including the current trading day; gaps and weekends do not create artificial separators.", active=po3ShowVOpen and poVOpenMode != "Manual")
 bool   poVOpenLabel = input.bool(true, "Time labels", inline = "poVl", group = PO_G13, active=po3ShowVOpen)
-bool   poHOpen      = input.bool(true, "Profile candle open", inline = "poVl", group = PO_G13, active=po3ShowLevels)
-color  poHOpenCol   = input.color(color.new(color.rgb(90, 90, 90), 25), "", inline = "poVl", group = PO_G13, active=po3ShowLevels and poHOpen)
+bool   poHOpen      = input.bool(true, "Profile candle open", inline = "poVl", group = PO_G13, active=po3ShowLevels or po3ShowCandles)
+color  poHOpenCol   = input.color(color.new(color.rgb(90, 90, 90), 25), "", inline = "poVl", group = PO_G13, active=(po3ShowLevels or po3ShowCandles) and poHOpen)
 bool   poLiqOn      = po3ShowLiq
 
 // ── 9 · Header & text ────────────────────────────────────────────────────────
@@ -3677,7 +3677,7 @@ bool p2Supported = chart.is_standard and timeframe.isminutes and timeframe.multi
 bool p2Raw = input.bool(false, "Raw CISD confirmations", group=P2_G, tooltip="Reports chart CISD confirmations independent of a C2 link.", active=p2Mode != "Off")
 bool p2Early = input.bool(true, "Early C2 + CISD links", group=P2_G, tooltip="Reports a CISD link while the C2 is still developing; structural confirmation is pending.", active=p2Mode != "Off")
 bool p2C2 = input.bool(false, "Structural C2 confirmed", group=P2_G, tooltip="Reports structural C2 confirmation independently of link qualification.", active=p2Mode != "Off")
-bool p2Qualified = input.bool(false, "Qualified C2 + CISD", group=P2_G, tooltip="Opt-in lifecycle notification; not a trade entry signal.", active=p2Mode != "Off")
+bool p2Qualified = input.bool(false, "Qualified C2 + CISD", group=P2_G, tooltip="Reports a linked CISD after structural C2 confirmation and existing qualification gates, without reclamation. Not a trade entry signal.", active=p2Mode != "Off")
 // Live master and explicit Qualified C2 + CISD opt-in are the two release gates.
 bool p2Reclaim = input.bool(true, "Reclaimed notified link", group=P2_G, tooltip="Reports a close back through the level of a previously notified CISD link.", active=p2Mode != "Off")
 bool p2Reject = input.bool(true, "Rejected notified C2", group=P2_G, tooltip="Reports rejection of a previously notified C2.", active=p2Mode != "Off")
