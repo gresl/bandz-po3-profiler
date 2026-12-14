@@ -2405,16 +2405,22 @@ type BzIcWatch
     int mainBar
     int mainOrigin
     float mainLevel
+    int parentTime
+    int mainOpenTime
     bool retired = false
     int arm = na
+    int armCloseTime = na
     int origin = na
+    int originTime = na
     float threshold = na
     float adverse = na
     int adverseBar = na
     int oppositeRun = na
+    int oppositeTime = na
     float oppositeOpen = na
     bool wasOpposite = false
     int pivotBar = na
+    int pivotTime = na
     float pivotPrice = na
 
 type BzIcObservation
@@ -2428,21 +2434,31 @@ type BzIcObservation
     float pivotPrice
     int observedBar
     int observedAt
+    int parentTime
+    int mainOpenTime
+    int armCloseTime
+    int originTime
+    int pivotTime
     int takenAt = na
 
 var array<BzIcWatch> bzIcWatches = array.new<BzIcWatch>()
 var array<BzIcObservation> bzIcObservations = array.new<BzIcObservation>()
+var int bzIcLastClosedBar = na
 
 bzIcClear(BzIcWatch w) =>
     w.arm := na
+    w.armCloseTime := na
     w.origin := na
+    w.originTime := na
     w.threshold := na
     w.adverse := na
     w.adverseBar := na
     w.oppositeRun := na
+    w.oppositeTime := na
     w.oppositeOpen := na
     w.wasOpposite := false
     w.pivotBar := na
+    w.pivotTime := na
     w.pivotPrice := na
     0
 
@@ -2470,11 +2486,14 @@ bzIcAdvance(BzIcWatch w) =>
     if na(w.arm)
         if opp
             w.arm := bar_index
+            w.armCloseTime := time_close
             w.origin := bar_index
+            w.originTime := time
             w.threshold := open
             w.adverse := riskEdge
             w.adverseBar := bar_index
             w.oppositeRun := bar_index
+            w.oppositeTime := time
             w.oppositeOpen := open
             w.wasOpposite := true
             bzIcNote("ARMED", w.side, w.parentC2, "level=" + str.tostring(w.threshold, format.mintick))
@@ -2482,6 +2501,7 @@ bzIcAdvance(BzIcWatch w) =>
         // Track the first open of each new opposing run, using only observed bars.
         if opp and not w.wasOpposite
             w.oppositeRun := bar_index
+            w.oppositeTime := time
             w.oppositeOpen := open
         w.wasOpposite := opp
         bool extended = w.side == 1 ? riskEdge < w.adverse : riskEdge > w.adverse
@@ -2489,10 +2509,12 @@ bzIcAdvance(BzIcWatch w) =>
             w.adverse := riskEdge
             w.adverseBar := bar_index
             w.pivotBar := na
+            w.pivotTime := na
             w.pivotPrice := na
             // Re-anchor only to a later opposing run inside this candidate.
             if not na(w.oppositeRun) and w.oppositeRun > w.origin
                 w.origin := w.oppositeRun
+                w.originTime := w.oppositeTime
                 w.threshold := w.oppositeOpen
         else
             // The right-hand candle has now closed. A flat triple is not a swing.
@@ -2503,15 +2525,16 @@ bzIcAdvance(BzIcWatch w) =>
                 bool localPivot = w.side == 1 ? (mid <= left and mid <= right and (mid < left or mid < right)) : (mid >= left and mid >= right and (mid > left or mid > right))
                 if localPivot and mid == w.adverse
                     w.pivotBar := bar_index - 1
+                    w.pivotTime := time[1]
                     w.pivotPrice := mid
             bool crossed = w.side == 1 ? close > w.threshold : close < w.threshold
             if bar_index > w.adverseBar and crossed
                 if not na(w.pivotBar)
-                    BzIcObservation event = BzIcObservation.new(w.side, w.parentC2, w.mainBar, w.arm, w.origin, w.threshold, w.pivotBar, w.pivotPrice, bar_index, time_close)
+                    BzIcObservation event = BzIcObservation.new(w.side, w.parentC2, w.mainBar, w.arm, w.origin, w.threshold, w.pivotBar, w.pivotPrice, bar_index, time_close, w.parentTime, w.mainOpenTime, w.armCloseTime, w.originTime, w.pivotTime)
                     bzIcObservations.push(event)
                     while bzIcObservations.size() > 40
                         bzIcObservations.shift()
-                    bzIcNote("CONFIRMED", w.side, w.parentC2, "main=" + str.tostring(w.mainBar) + "|arm=" + str.tostring(w.arm) + "|origin=" + str.tostring(w.origin) + "|pivot=" + str.tostring(w.pivotBar) + "|confirm=" + str.tostring(bar_index) + "|level=" + str.tostring(w.threshold, format.mintick) + "|swing=" + str.tostring(w.pivotPrice, format.mintick))
+                    bzIcNote("CONFIRMED", w.side, w.parentC2, "main=" + str.tostring(w.mainBar) + "|arm=" + str.tostring(w.arm) + "|origin=" + str.tostring(w.origin) + "|pivot=" + str.tostring(w.pivotBar) + "|confirm=" + str.tostring(bar_index) + "|c2_ms=" + str.tostring(w.parentTime) + "|main_open_ms=" + str.tostring(w.mainOpenTime) + "|arm_close_ms=" + str.tostring(w.armCloseTime) + "|origin_open_ms=" + str.tostring(w.originTime) + "|pivot_open_ms=" + str.tostring(w.pivotTime) + "|level=" + str.tostring(w.threshold, format.mintick) + "|swing=" + str.tostring(w.pivotPrice, format.mintick))
                 else
                     bzIcNote("NO_SWING", w.side, w.parentC2, "arm=" + str.tostring(w.arm))
                 bzIcClear(w)
@@ -2519,7 +2542,8 @@ bzIcAdvance(BzIcWatch w) =>
 
 bool bzIcSupported = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 15 and
   poSrcOk and timeframe.in_seconds(poSrcLane.tf) == 14400 and poSeqSlot == 0
-if bzIcEnabled and bzIcSupported and barstate.isconfirmed and not na(time_close)
+if bzIcEnabled and bzIcSupported and barstate.isconfirmed and not na(time_close) and (na(bzIcLastClosedBar) or bar_index > bzIcLastClosedBar)
+    bzIcLastClosedBar := bar_index
     // Previously confirmed observations retain their original price and timestamp.
     if bzIcObservations.size() > 0
         for ei = 0 to bzIcObservations.size() - 1
@@ -2554,7 +2578,7 @@ if bzIcEnabled and bzIcSupported and barstate.isconfirmed and not na(time_close)
                             wi := j
                             break
                 if wi < 0
-                    BzIcWatch w = BzIcWatch.new(p.side, p.c2StartBar, p.cisdBar, p.cisdStartBar, p.cisdLevel)
+                    BzIcWatch w = BzIcWatch.new(p.side, p.c2StartBar, p.cisdBar, p.cisdStartBar, p.cisdLevel, p.c2StartTime, p.cisdTime)
                     bzIcWatches.push(w)
                     // Retain tombstones for all identities still present in Bandz's bounded parent registry.
                     // Remove only records that cannot match any extant parent, never a current tombstone.
@@ -3460,7 +3484,7 @@ bzIcRender() =>
                     poLineI(event.origin, event.threshold, event.observedBar, event.threshold, ink, line.style_solid, 1)
                     label dot = poLabelI(event.pivotBar, event.pivotPrice, "●", event.side == 1 ? label.style_label_up : label.style_label_down, ink, size.tiny)
                     string takenText = na(event.takenAt) ? "Not taken" : "Taken at " + str.format_time(event.takenAt, "yyyy-MM-dd HH:mm", poTz)
-                    label.set_tooltip(dot, "IC-CISD research | " + (event.side == 1 ? "Bullish" : "Bearish") + "\nSwing: " + str.tostring(event.pivotPrice, format.mintick) + "\nConfirmed at " + str.format_time(event.observedAt, "yyyy-MM-dd HH:mm", poTz) + "\n" + takenText + "\nHistorical anchor is not the confirmation time.")
+                    label.set_tooltip(dot, "IC-CISD research | " + (event.side == 1 ? "Bullish" : "Bearish") + "\nSwing: " + str.tostring(event.pivotPrice, format.mintick) + "\nSwing candle opened " + str.format_time(event.pivotTime, "yyyy-MM-dd HH:mm", poTz) + "\nConfirmed at " + str.format_time(event.observedAt, "yyyy-MM-dd HH:mm", poTz) + "\n" + takenText + "\nHistorical anchor is not the confirmation time.")
                     drawn += 1
         if bzIcPendingView and bzIcWatches.size() > 0
             for i = bzIcWatches.size() - 1 to 0
